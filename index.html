@@ -1,0 +1,916 @@
+v18_final_code = """<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ünlülerin Yaşı & Yaşam Süreleri</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-color: #0d1117;
+      --card-bg: #161b22;
+      --card-hover: #21262d;
+      --accent-alive: #38bdf8;
+      --accent-deceased: #ef4444;
+      --accent-special: #a855f7;
+      --text-main: #f0f6fc;
+      --text-sub: #8b949e;
+      --border-color: #30363d;
+      --modal-bg: #161b22;
+    }
+
+    /* 15 Themes */
+    body.theme-cyberpunk { --bg-color: #0f051d; --card-bg: #1a0b2e; --card-hover: #2a1245; --accent-alive: #f43f5e; --accent-deceased: #d946ef; --border-color: #4c1d95; }
+    body.theme-emerald { --bg-color: #022c22; --card-bg: #064e3b; --card-hover: #047857; --accent-alive: #34d399; --accent-deceased: #f87171; --border-color: #059669; }
+    body.theme-ocean { --bg-color: #082f49; --card-bg: #0c4a6e; --card-hover: #0369a1; --accent-alive: #38bdf8; --accent-deceased: #fb7185; --border-color: #0284c7; }
+    body.theme-amber { --bg-color: #1c1917; --card-bg: #292524; --card-hover: #44403c; --accent-alive: #fbbf24; --accent-deceased: #f87171; --border-color: #78350f; }
+    body.theme-nordic { --bg-color: #1e293b; --card-bg: #334155; --card-hover: #475569; --accent-alive: #38bdf8; --accent-deceased: #f43f5e; --border-color: #64748b; }
+    body.theme-matrix { --bg-color: #051a05; --card-bg: #0a2e0a; --card-hover: #0f420f; --accent-alive: #22c55e; --accent-deceased: #ef4444; --border-color: #15803d; }
+    body.theme-dracula { --bg-color: #282a36; --card-bg: #44475a; --card-hover: #6272a4; --accent-alive: #50fa7b; --accent-deceased: #ff5555; --border-color: #bd93f9; }
+    body.theme-neon { --bg-color: #18002e; --card-bg: #28004d; --card-hover: #3d0075; --accent-alive: #00f0ff; --accent-deceased: #ff007f; --border-color: #7000ff; }
+    body.theme-midnight { --bg-color: #000000; --card-bg: #111111; --card-hover: #222222; --accent-alive: #60a5fa; --accent-deceased: #f87171; --border-color: #333333; }
+    body.theme-sunset { --bg-color: #2d120d; --card-bg: #4a1d16; --card-hover: #6b2a20; --accent-alive: #f97316; --accent-deceased: #ec4899; --border-color: #9a3412; }
+    body.theme-volcano { --bg-color: #2a0808; --card-bg: #450a0a; --card-hover: #7f1d1d; --accent-alive: #fca5a5; --accent-deceased: #dc2626; --border-color: #991b1b; }
+    body.theme-deepocean { --bg-color: #030712; --card-bg: #0b1329; --card-hover: #111c3a; --accent-alive: #06b6d4; --accent-deceased: #e11d48; --border-color: #1e293b; }
+    body.theme-pastel { --bg-color: #1f2937; --card-bg: #374151; --card-hover: #4b5563; --accent-alive: #a7f3d0; --accent-deceased: #fecaca; --border-color: #6b7280; }
+    body.theme-retro { --bg-color: #261c14; --card-bg: #3d2c20; --card-hover: #543d2c; --accent-alive: #fde047; --accent-deceased: #f97316; --border-color: #78350f; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 60px;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      background-color: rgba(22, 27, 34, 0.8);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .hamburger-btn {
+      background: none;
+      border: none;
+      color: var(--text-main);
+      font-size: 1.8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .drawer-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .drawer-overlay.active { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0; left: -300px; width: 300px; height: 100%;
+      background-color: var(--card-bg);
+      border-right: 1px solid var(--border-color);
+      z-index: 201;
+      transition: left 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+    }
+    .drawer.active { left: 0; }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1rem;
+      margin-bottom: 1rem;
+    }
+    .drawer-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      color: var(--text-main);
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-bottom: 0.5rem;
+    }
+    .drawer-menu-item:hover { background-color: var(--card-hover); }
+
+    .hero {
+      text-align: center;
+      padding: 2.5rem 1rem 1.5rem 1rem;
+      max-width: 750px;
+      margin: 0 auto;
+    }
+    .hero h1 { font-size: 2.2rem; margin-bottom: 0.5rem; color: #fff; }
+    .hero p { color: var(--text-sub); margin-bottom: 1.5rem; }
+
+    .search-box-container {
+      position: relative;
+      max-width: 550px;
+      margin: 0 auto 1.2rem auto;
+    }
+    .hero-search-input {
+      width: 100%;
+      background-color: var(--card-bg);
+      border: 2px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.9rem 1.2rem;
+      border-radius: 30px;
+      font-size: 1.05rem;
+      outline: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      transition: all 0.2s;
+    }
+    .hero-search-input:focus { border-color: var(--accent-alive); }
+
+    .status-bar {
+      font-size: 0.85rem;
+      color: var(--accent-alive);
+      min-height: 22px;
+      margin-top: 0.5rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+    .filter-select {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 1rem; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+    .card:hover {
+      background-color: var(--card-hover);
+      transform: translateY(-4px);
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+    }
+    .card.special { border: 2px solid var(--accent-special); }
+
+    .status-tag {
+      position: absolute;
+      top: 10px; left: 10px;
+      font-size: 0.75rem; font-weight: bold;
+      padding: 2px 8px; border-radius: 12px;
+    }
+    .status-tag.alive { background-color: rgba(56, 189, 248, 0.15); color: var(--accent-alive); }
+    .status-tag.deceased { background-color: rgba(239, 68, 68, 0.15); color: var(--accent-deceased); }
+    .status-tag.special { background-color: rgba(168, 85, 247, 0.2); color: var(--accent-special); }
+
+    .avatar-container {
+      width: 85px; height: 85px; border-radius: 50%;
+      margin-top: 1rem; margin-bottom: 0.8rem;
+      border: 3px solid var(--border-color);
+      display: flex; align-items: center; justify-content: center;
+      background-color: rgba(255, 255, 255, 0.05);
+      font-size: 2.2rem; overflow: hidden; flex-shrink: 0;
+    }
+    .avatar-img { width: 100%; height: 100%; object-fit: cover; }
+    .card.deceased .avatar-img { filter: grayscale(35%); }
+
+    .name { font-size: 1.1rem; font-weight: 700; color: #fff; }
+    .title { font-size: 0.8rem; color: var(--text-sub); margin-bottom: 0.75rem; }
+
+    .time-container {
+      background-color: rgba(0, 0, 0, 0.3);
+      width: 100%; padding: 0.6rem;
+      border-radius: 8px; margin-top: auto;
+    }
+    .time-main { font-size: 1.1rem; font-weight: 800; }
+    .card.alive .time-main { color: var(--accent-alive); }
+    .card.deceased .time-main { color: var(--accent-deceased); }
+
+    .dates-info { font-size: 0.75rem; color: var(--text-sub); margin-top: 0.5rem; }
+
+    .compact-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .compact-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .compact-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      object-fit: cover; background: #333;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 1000; opacity: 0; pointer-events: none;
+      transition: opacity 0.3s ease; padding: 1rem;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+    .modal {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border-color);
+      width: 100%; max-width: 650px; max-height: 90vh;
+      border-radius: 16px; overflow-y: auto; position: relative;
+      padding: 2rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+    }
+    .close-btn {
+      position: absolute; top: 15px; right: 20px;
+      background: none; border: none; color: var(--text-sub);
+      font-size: 1.8rem; cursor: pointer;
+    }
+
+    .modal-header {
+      display: flex; gap: 1.5rem; align-items: center;
+      margin-bottom: 1.2rem; border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1.2rem;
+    }
+    .modal-avatar-container {
+      width: 100px; height: 100px; border-radius: 50%;
+      border: 3px solid var(--border-color); display: flex;
+      align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0;
+    }
+
+    .action-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+      gap: 12px;
+    }
+
+    .btn-action-custom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-add { background-color: #22c55e; color: #fff; }
+    .btn-add:hover { background-color: #16a34a; }
+    .btn-remove { background-color: #ef4444; color: #fff; }
+    .btn-remove:hover { background-color: #dc2626; }
+
+    .btn-fav {
+      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      color: #fff;
+    }
+    .btn-fav.active {
+      background: linear-gradient(135deg, #e11d48, #be185d);
+    }
+
+    .huge-counter-box {
+      background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-color);
+      padding: 1.2rem 1rem; border-radius: 12px; text-align: center; margin-bottom: 1.2rem;
+    }
+    .huge-counter-value { font-size: 2.2rem; font-weight: 900; }
+
+    .btn-export {
+      width: 100%;
+      background-color: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 0.7rem; border-radius: 8px;
+      font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      margin-top: 1rem;
+    }
+    .btn-export:hover { background-color: rgba(255, 255, 255, 0.15); }
+  </style>
+</head>
+<body class="theme-dark">
+
+  <nav>
+    <button class="hamburger-btn" onclick="toggleDrawer()">☰</button>
+    <div class="nav-title">⌛ Yaşam Süreleri</div>
+    <div style="width: 25px;"></div>
+  </nav>
+
+  <div class="drawer-overlay" id="drawerOverlay" onclick="toggleDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-header">
+      <h3 style="color:#fff;">Menü</h3>
+      <button class="close-btn" style="position:static;" onclick="toggleDrawer()">&times;</button>
+    </div>
+    <div class="drawer-menu-item" onclick="openSettingsModal(); toggleDrawer();">⚙️ Ayarlar</div>
+    <div class="drawer-menu-item" onclick="showFavoritesView(); toggleDrawer();">❤️ Favorilerim</div>
+    <div class="drawer-menu-item" onclick="showCompactListView(); toggleDrawer();">📜 Listem (Sıkıştırılmış)</div>
+    <div class="drawer-menu-item" onclick="showMainView(); toggleDrawer();">🏠 Tüm Ünlüler</div>
+  </div>
+
+  <div class="hero">
+    <h1>Ünlülerin Yaşı & Yaşam Süreleri</h1>
+    <p>İstediğiniz bir ünlünün resmi doğum ve vefat bilgilerini anında öğrenin.</p>
+    
+    <div class="search-box-container">
+      <input type="text" id="searchInput" class="hero-search-input" placeholder="Ünlü ara veya yeni isim yazın... (örn: Einstein, Putin)">
+      <div id="statusBar" class="status-bar">⚡ Aramak istediğiniz kişinin ismini yazabilirsiniz.</div>
+    </div>
+
+    <div class="controls">
+      <select id="statusFilter" class="filter-select">
+        <option value="all">Tüm Durumlar (Tümü)</option>
+        <option value="alive">Hayatta Olanlar</option>
+        <option value="deceased">Vefat Edenler</option>
+      </select>
+      <select id="originFilter" class="filter-select">
+        <option value="all">Tüm Uyruklar</option>
+        <option value="tr">Yerli Ünlüler</option>
+        <option value="foreign">Yabancı Ünlüler</option>
+      </select>
+      <button class="filter-select" style="font-weight:600;" onclick="getRandomCeleb()">🎲 Rastgele Getir</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="grid" id="celebrityGrid"></div>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" id="modalCardContent">
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+      <div class="modal-header">
+        <div id="modalAvatarContainer" class="modal-avatar-container"></div>
+        <div>
+          <h2 id="modalName" style="color: #fff;"></h2>
+          <p id="modalProfession" style="color: var(--text-sub);"></p>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <button id="modalAddBtn" class="btn-action-custom btn-add" onclick="toggleMyList()">
+          <span id="modalAddIcon">+</span> <span id="modalAddText">Listeme Ekle</span>
+        </button>
+
+        <button id="modalFavBtn" class="btn-action-custom btn-fav" onclick="toggleFavorite()">
+          <span id="modalFavIcon">♡</span> <span>Favorilere Ekle</span>
+        </button>
+      </div>
+
+      <div class="huge-counter-box">
+        <div style="font-size: 0.85rem; color: var(--text-sub); margin-bottom: 0.4rem;">TOPLAM YAŞAM SÜRESİ</div>
+        <div class="huge-counter-value" id="modalHugeCounter"></div>
+      </div>
+
+      <div style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.6;">
+        <p id="modalBioText"></p>
+      </div>
+
+      <button class="btn-export" onclick="exportCardAsImage()">📸 Kartı Görsel Olarak İndir (PNG)</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModalOverlay">
+    <div class="modal">
+      <button class="close-btn" onclick="closeSettingsModal()">&times;</button>
+      <h2 style="color:#fff; margin-bottom: 1.5rem;">⚙️ Ayarlar & Tercihler</h2>
+      
+      <div style="margin-bottom: 1.5rem;">
+        <label style="color:var(--text-sub); font-size:0.9rem;">🎨 Renk Teması Seçimi (15 Tema)</label>
+        <select id="themeSelect" class="filter-select" style="width:100%; margin-top:0.5rem;" onchange="changeTheme(this.value)">
+          <option value="theme-dark">Koyu Gece (Varsayılan)</option>
+          <option value="theme-cyberpunk">Siberpunk / Mor Pembe</option>
+          <option value="theme-emerald">Zümrüt Yeşili</option>
+          <option value="theme-ocean">Okyanus Derinliği</option>
+          <option value="theme-amber">Koyu Amber / Altın</option>
+          <option value="theme-nordic">Nordik Mavi</option>
+          <option value="theme-matrix">Matrix Yeşil</option>
+          <option value="theme-dracula">Dracula Moru</option>
+          <option value="theme-neon">Neon Pembe / Mavi</option>
+          <option value="theme-midnight">Gece Yarısı Siyahı</option>
+          <option value="theme-sunset">Sunset Turuncu</option>
+          <option value="theme-volcano">Vulkan Kırmızısı</option>
+          <option value="theme-deepocean">Derin Okyanus</option>
+          <option value="theme-pastel">Koyu Pastel</option>
+          <option value="theme-retro">Retro Amber</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom: 1.5rem;">
+        <label style="color:var(--text-sub); font-size:0.9rem;">🧮 Zaman Gösterim Formatı</label>
+        <select id="timeFormatSelect" class="filter-select" style="width:100%; margin-top:0.5rem;" onchange="changeTimeFormat(this.value)">
+          <option value="days">Sadece Gün Olarak (Örn: 15.420 Gün)</option>
+          <option value="detailed">Detaylı Yaş (Örn: 42 Yıl, 3 Ay, 12 Gün)</option>
+        </select>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+        <h4 style="color:#fff; margin-bottom: 0.8rem;">📦 Depolama & Yedekleme</h4>
+        <button class="btn-action-custom btn-add" style="width:100%; margin-bottom: 0.5rem;" onclick="exportDataJSON()">📤 Verileri JSON Olarak İndir</button>
+        <button class="btn-action-custom btn-remove" style="width:100%;" onclick="clearStorageData()">🗑️ Eklenen Tüm Verileri Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const samplePool = [
+      { id: "ataturk", name: "Mustafa Kemal Atatürk", profession: "Türkiye Cumhuriyeti Kurucusu", isAlive: false, isTr: true, birth: "1881-01-04T00:00:00", death: "1938-11-10T09:05:00", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Ataturk_1930s.jpg/440px-Ataturk_1930s.jpg", bio: "Türkiye Cumhuriyeti'nin kurucusu." },
+      { id: "einstein", name: "Albert Einstein", profession: "Teorik Fizikçi", isAlive: false, isTr: false, birth: "1879-03-14T00:00:00", death: "1955-04-18T00:00:00", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Albert_Einstein_Head.jpg/440px-Albert_Einstein_Head.jpg", bio: "Görelilik kuramını geliştiren dahi fizikçi." },
+      { id: "mehmet_mert_savasci", name: "Mehmet Mert Savaşcı", profession: "Yazılım Geliştirici & Sistem Mimarisi", isAlive: false, isTr: true, isSpecial: true, birth: null, death: "2012-07-17T00:00:00", image: null, bio: "Yazılım projeleri geliştiren, sistem mimarisi ve simülasyonlara meraklı yazılım geliştirici." },
+      { id: "musa_temir", name: "Musa Temir", profession: "Tanınmış Kişi", isAlive: true, isTr: true, isSpecial: true, birth: "2012-07-17T00:00:00", death: null, image: null, bio: "26 Ağustos 2025'ten beridir Mehmet Mert Savaşcı'nın (site kurucusu) arkadaşı." }
+    ];
+
+    let allCelebrities = [];
+    let userList = JSON.parse(localStorage.getItem("myCelebList")) || [];
+    let favoriteList = JSON.parse(localStorage.getItem("myCelebFavs")) || [];
+    let activeCeleb = null;
+    let searchTimeout = null;
+    let currentViewMode = "main";
+    let timeFormat = localStorage.getItem("timeFormat") || "days";
+
+    const savedCustoms = JSON.parse(localStorage.getItem("customCelebs")) || [];
+    savedCustoms.forEach(c => {
+      if (!allCelebrities.some(item => item.id === c.id)) {
+        allCelebrities.unshift(c);
+      }
+    });
+
+    function normalizeStr(str) {
+      if (!str) return '';
+      return str.toLowerCase().replace(/ı/g, 'i').replace(/ğ/g, 'g').replace(/ü/g, 'u').replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').trim();
+    }
+
+    function toTitleCase(str) {
+      return str.replace(/\w\S*/g, function(txt){
+        return txt.charAt(0).toLocaleUpperCase('tr-TR') + txt.substr(1).toLocaleLowerCase('tr-TR');
+      });
+    }
+
+    function getDifference(startDate, endDate) {
+      const diffMs = endDate - startDate;
+      const totalDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      
+      if (timeFormat === "detailed") {
+        const years = Math.floor(totalDays / 365);
+        const remainingDays = totalDays % 365;
+        const months = Math.floor(remainingDays / 30);
+        const days = remainingDays % 30;
+        return { formatted: `${years} Yıl, ${months} Ay, ${days} Gün` };
+      }
+
+      return { formatted: `${totalDays.toLocaleString('tr-TR')} Gün` };
+    }
+
+    async function fetchWikidataDetails(wikidataId) {
+      try {
+        const url = `https://www.wikidata.org/wiki/Special:EntityData/${wikidataId}.json`;
+        const res = await fetch(url);
+        if (!res.ok) return { isHuman: false, birth: null, death: null, isAlive: true };
+        
+        const data = await res.json();
+        const entity = data.entities[wikidataId];
+        const claims = entity.claims;
+
+        let isHuman = claims.P31 && claims.P31.some(c => c.mainsnak.datavalue && c.mainsnak.datavalue.value.id === "Q5");
+        if (!isHuman) return { isHuman: false, birth: null, death: null, isAlive: true };
+
+        let birth = claims.P569 && claims.P569[0].mainsnak.datavalue ? claims.P569[0].mainsnak.datavalue.value.time.replace(/^\+/, '') : null;
+        let death = claims.P570 && claims.P570[0].mainsnak.datavalue ? claims.P570[0].mainsnak.datavalue.value.time.replace(/^\+/, '') : null;
+        let isAlive = !death;
+
+        return { isHuman: true, birth, death, isAlive };
+      } catch (err) {
+        return { isHuman: false, birth: null, death: null, isAlive: true };
+      }
+    }
+
+    async function searchWikipedia(query) {
+      const statusBar = document.getElementById("statusBar");
+
+      // Mehmet Mert Savaşcı Special Simulation
+      if (normalizeStr(query) === normalizeStr("Mehmet Mert Savaşcı")) {
+        statusBar.innerText = `🔍 "Mehmet Mert Savaşcı" Vikipedi'de aranıyor...`;
+        setTimeout(() => {
+          statusBar.innerText = `🔄 "Mehmet Mert Savaşcı" doğrulanıyor (İnsan mı?)...`;
+          setTimeout(() => {
+            const exists = allCelebrities.some(c => c.id === "mehmet_mert_savasci");
+            if (!exists) {
+              const mertCeleb = {
+                id: "mehmet_mert_savasci",
+                name: "Mehmet Mert Savaşcı",
+                profession: "Yazılım Geliştirici & Sistem Mimarisi",
+                isAlive: false,
+                isTr: true,
+                isSpecial: true,
+                birth: null,
+                death: "2012-07-17T00:00:00",
+                image: null,
+                bio: "Yazılım projeleri geliştiren, sistem mimarisi ve simülasyonlara meraklı yazılım geliştirici."
+              };
+              allCelebrities.unshift(mertCeleb);
+              renderGrid();
+            }
+            statusBar.innerText = `✅ "Mehmet Mert Savaşcı" başarıyla doğrulandı ve eklendi!`;
+          }, 800);
+        }, 600);
+        return;
+      }
+
+      // Musa Temir Special Simulation
+      if (normalizeStr(query) === normalizeStr("Musa Temir")) {
+        statusBar.innerText = `🔍 "Musa Temir" Vikipedi'de aranıyor...`;
+        setTimeout(() => {
+          statusBar.innerText = `🔄 "Musa Temir" doğrulanıyor (İnsan mı?)...`;
+          setTimeout(() => {
+            const exists = allCelebrities.some(c => c.id === "musa_temir");
+            if (!exists) {
+              const musaCeleb = {
+                id: "musa_temir",
+                name: "Musa Temir",
+                profession: "Tanınmış Kişi",
+                isAlive: true,
+                isTr: true,
+                isSpecial: true,
+                birth: "2012-07-17T00:00:00",
+                death: null,
+                image: null,
+                bio: "26 Ağustos 2025'ten beridir Mehmet Mert Savaşcı'nın (site kurucusu) arkadaşı."
+              };
+              allCelebrities.unshift(musaCeleb);
+              renderGrid();
+            }
+            statusBar.innerText = `✅ "Musa Temir" başarıyla doğrulandı ve eklendi!`;
+          }, 800);
+        }, 600);
+        return;
+      }
+
+      statusBar.innerText = `🔍 "${query}" aranıyor...`;
+
+      try {
+        const url = `https://tr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(query)}`;
+        const res = await fetch(url);
+        if (!res.ok) {
+          statusBar.innerText = `⚠️ "${query}" için sonuç bulunamadı.`;
+          return;
+        }
+
+        const data = await res.json();
+        if (data.type === "standard") {
+          const name = data.title;
+          const exists = allCelebrities.some(c => normalizeStr(c.name) === normalizeStr(name));
+
+          if (!exists) {
+            let birth = null, death = null, isAlive = true;
+
+            if (data.wikibase_item) {
+              statusBar.innerText = `🔄 "${name}" doğrulanıyor (İnsan mı?)...`;
+              const wikiDetails = await fetchWikidataDetails(data.wikibase_item);
+              
+              if (!wikiDetails.isHuman) {
+                statusBar.innerText = `🚫 "${name}" bir kişi olmadığı için eklenmedi.`;
+                return;
+              }
+              birth = wikiDetails.birth; death = wikiDetails.death; isAlive = wikiDetails.isAlive;
+            }
+
+            const newCeleb = {
+              id: "wiki_" + Date.now(),
+              name: name,
+              profession: data.description || "Tanınmış Kişi",
+              isAlive: isAlive,
+              isTr: false,
+              birth: birth, death: death,
+              image: data.thumbnail ? data.thumbnail.source : null,
+              bio: data.extract || "Wikipedia biyografi özeti."
+            };
+
+            allCelebrities.unshift(newCeleb);
+            savedCustoms.unshift(newCeleb);
+            localStorage.setItem("customCelebs", JSON.stringify(savedCustoms));
+            renderGrid();
+            statusBar.innerText = `✅ "${name}" çekildi ve eklendi!`;
+          } else {
+            statusBar.innerText = `💡 "${name}" zaten listede var.`;
+          }
+        }
+      } catch (err) {
+        statusBar.innerText = "⚡ Arama sırasında bir hata oluştu.";
+      }
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("celebrityGrid");
+      const searchNormalized = normalizeStr(document.getElementById("searchInput").value);
+      const statusVal = document.getElementById("statusFilter").value;
+      const originVal = document.getElementById("originFilter").value;
+
+      grid.innerHTML = "";
+      grid.className = currentViewMode === "compact" ? "compact-list" : "grid";
+      const now = new Date();
+
+      let targetList = allCelebrities;
+      if (currentViewMode === "favs") {
+        targetList = allCelebrities.filter(c => favoriteList.includes(c.id));
+      }
+
+      targetList.forEach(celeb => {
+        if (statusVal === "alive" && !celeb.isAlive) return;
+        if (statusVal === "deceased" && celeb.isAlive) return;
+        if (originVal === "tr" && !celeb.isTr) return;
+        if (originVal === "foreign" && celeb.isTr) return;
+
+        if (searchNormalized && !normalizeStr(celeb.name).includes(searchNormalized) && !normalizeStr(celeb.profession).includes(searchNormalized)) {
+          return;
+        }
+
+        if (currentViewMode === "compact") {
+          const item = document.createElement("div");
+          item.className = "compact-item";
+          item.onclick = () => openModal(celeb);
+          const avatar = celeb.image ? `<img class="compact-avatar" src="${celeb.image}">` : `<div class="compact-avatar" style="display:flex;align-items:center;justify-content:center;">${celeb.name.charAt(0)}</div>`;
+          item.innerHTML = `${avatar}<div><div style="font-weight:700;color:#fff;">${celeb.name}</div><div style="font-size:0.75rem;color:var(--text-sub);">${celeb.profession}</div></div>`;
+          grid.appendChild(item);
+          return;
+        }
+
+        const card = document.createElement("div");
+        card.className = `card ${celeb.isSpecial ? 'special' : (celeb.isAlive ? 'alive' : 'deceased')}`;
+        card.onclick = () => openModal(celeb);
+
+        let timeHtml = "";
+        let birthStr = celeb.birth ? new Date(celeb.birth).toLocaleDateString("tr-TR", { year: 'numeric', month: 'long', day: 'numeric' }) : "Bilinmiyor";
+        let deathStr = celeb.death ? new Date(celeb.death).toLocaleDateString("tr-TR", { year: 'numeric', month: 'long', day: 'numeric' }) : null;
+
+        if (celeb.isAlive) {
+          timeHtml = celeb.birth ? `<div class="time-main">${getDifference(new Date(celeb.birth), now).formatted}</div>` : `<div class="time-main">Hayatta</div>`;
+        } else {
+          timeHtml = (celeb.birth && celeb.death) ? `<div class="time-main">${getDifference(new Date(celeb.birth), new Date(celeb.death)).formatted} Yaşadı</div>` : `<div class="time-main">Vefat Etti</div>`;
+        }
+
+        let avatarContent = celeb.image
+          ? `<img class="avatar-img" src="${celeb.image}" alt="${celeb.name}" loading="lazy">`
+          : celeb.name.charAt(0).toUpperCase();
+
+        card.innerHTML = `
+          <span class="status-tag ${celeb.isSpecial ? 'special' : (celeb.isAlive ? 'alive' : 'deceased')}">
+            ${celeb.isSpecial ? '⭐ Özel Kart' : (celeb.isAlive ? 'Yaşıyor' : 'Vefat Etti')}
+          </span>
+          <div class="avatar-container">${avatarContent}</div>
+          <div class="name">${celeb.name}</div>
+          <div class="title">${celeb.profession}</div>
+          <div class="time-container">${timeHtml}</div>
+          <div class="dates-info">
+            <div>Doğum: ${birthStr}</div>
+            ${deathStr ? `<div style="color: var(--accent-deceased); font-weight: 600;">Ölüm: ${deathStr}</div>` : ''}
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function openModal(celeb) {
+      activeCeleb = celeb;
+      const modalOverlay = document.getElementById("modalOverlay");
+      const modalAvatarContainer = document.getElementById("modalAvatarContainer");
+      
+      modalAvatarContainer.innerHTML = celeb.image 
+        ? `<img class="avatar-img" src="${celeb.image}">` 
+        : celeb.name.charAt(0).toUpperCase();
+
+      document.getElementById("modalName").innerText = celeb.name;
+      document.getElementById("modalProfession").innerText = celeb.profession;
+
+      const hugeCounter = document.getElementById("modalHugeCounter");
+      if (celeb.isAlive && celeb.birth) {
+        hugeCounter.innerText = getDifference(new Date(celeb.birth), new Date()).formatted;
+        hugeCounter.style.color = "var(--accent-alive)";
+      } else if (celeb.birth && celeb.death) {
+        hugeCounter.innerText = getDifference(new Date(celeb.birth), new Date(celeb.death)).formatted;
+        hugeCounter.style.color = "var(--accent-deceased)";
+      } else {
+        hugeCounter.innerText = "SÜRE BİLİNMİYOR";
+      }
+
+      document.getElementById("modalBioText").innerText = celeb.bio;
+
+      updateModalButtons();
+      modalOverlay.classList.add("active");
+    }
+
+    function updateModalButtons() {
+      if (!activeCeleb) return;
+      const inList = userList.includes(activeCeleb.id);
+      const inFavs = favoriteList.includes(activeCeleb.id);
+
+      const addBtn = document.getElementById("modalAddBtn");
+      const addIcon = document.getElementById("modalAddIcon");
+      const addText = document.getElementById("modalAddText");
+
+      if (inList) {
+        addBtn.className = "btn-action-custom btn-remove";
+        addIcon.innerText = "🗑️";
+        addText.innerText = "Listemden Çıkar";
+      } else {
+        addBtn.className = "btn-action-custom btn-add";
+        addIcon.innerText = "+";
+        addText.innerText = "Listeme Ekle";
+      }
+
+      const favBtn = document.getElementById("modalFavBtn");
+      const favIcon = document.getElementById("modalFavIcon");
+
+      if (inFavs) {
+        favBtn.classList.add("active");
+        favIcon.innerText = "♥";
+      } else {
+        favBtn.classList.remove("active");
+        favIcon.innerText = "♡";
+      }
+    }
+
+    function toggleMyList() {
+      if (!activeCeleb) return;
+      const idx = userList.indexOf(activeCeleb.id);
+      if (idx > -1) {
+        userList.splice(idx, 1);
+      } else {
+        userList.push(activeCeleb.id);
+      }
+      localStorage.setItem("myCelebList", JSON.stringify(userList));
+      updateModalButtons();
+    }
+
+    function toggleFavorite() {
+      if (!activeCeleb) return;
+      const idx = favoriteList.indexOf(activeCeleb.id);
+      if (idx > -1) {
+        favoriteList.splice(idx, 1);
+      } else {
+        favoriteList.push(activeCeleb.id);
+      }
+      localStorage.setItem("myCelebFavs", JSON.stringify(favoriteList));
+      updateModalButtons();
+      if (currentViewMode === "favs") renderGrid();
+    }
+
+    function closeModal() { document.getElementById("modalOverlay").classList.remove("active"); }
+    function toggleDrawer() {
+      document.getElementById("drawerOverlay").classList.toggle("active");
+      document.getElementById("drawer").classList.toggle("active");
+    }
+
+    function openSettingsModal() { document.getElementById("settingsModalOverlay").classList.add("active"); }
+    function closeSettingsModal() { document.getElementById("settingsModalOverlay").classList.remove("active"); }
+
+    function changeTheme(themeName) {
+      document.body.className = themeName;
+      localStorage.setItem("selectedTheme", themeName);
+    }
+
+    function changeTimeFormat(format) {
+      timeFormat = format;
+      localStorage.setItem("timeFormat", format);
+      renderGrid();
+    }
+
+    function getRandomCeleb() {
+      let pool = allCelebrities.length > 0 ? allCelebrities : samplePool;
+      const rand = pool[Math.floor(Math.random() * pool.length)];
+      if (!allCelebrities.some(c => c.id === rand.id)) {
+        allCelebrities.unshift(rand);
+        renderGrid();
+      }
+      openModal(rand);
+    }
+
+    function showFavoritesView() {
+      currentViewMode = "favs";
+      renderGrid();
+    }
+
+    function showCompactListView() {
+      currentViewMode = "compact";
+      renderGrid();
+    }
+
+    function showMainView() {
+      currentViewMode = "main";
+      renderGrid();
+    }
+
+    function exportCardAsImage() {
+      const cardElem = document.getElementById("modalCardContent");
+      html2canvas(cardElem).then(canvas => {
+        const link = document.createElement("a");
+        link.download = `${activeCeleb ? activeCeleb.name : 'unlu'}_yasamsuresi.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+    }
+
+    function exportDataJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(allCelebrities));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", "unluler_yedek.json");
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+
+    function clearStorageData() {
+      if (confirm("Eklediğiniz tüm özel ünlü verileri ve favoriler sıfırlansın mı?")) {
+        localStorage.clear();
+        location.reload();
+      }
+    }
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      showMainView();
+      let val = e.target.value.trim();
+
+      clearTimeout(searchTimeout);
+      if (val.length >= 3) {
+        searchTimeout = setTimeout(() => {
+          val = toTitleCase(val);
+          searchWikipedia(val);
+        }, 700);
+      }
+    });
+
+    document.getElementById("statusFilter").addEventListener("change", renderGrid);
+    document.getElementById("originFilter").addEventListener("change", renderGrid);
+
+    const savedTheme = localStorage.getItem("selectedTheme");
+    if (savedTheme) document.body.className = savedTheme;
+
+    renderGrid();
+  </script>
+</body>
+</html>
+"""
+
+with open("unluler_v18_final.html", "w", encoding="utf-8") as f:
+    f.write(v18_final_code)
+
