@@ -474,7 +474,7 @@
       <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
         <h4 style="color:#fff; margin-bottom: 0.8rem;">📦 Depolama & Yedekleme</h4>
         <button class="btn-action-custom btn-add" style="width:100%; margin-bottom: 0.5rem;" onclick="exportDataJSON()">📤 Verileri JSON Olarak İndir</button>
-        <button class="btn-action-custom btn-remove" style="width:100%;" onclick="clearStorageData()">🗑️ Eklenen Tüm Verileri Sıfırla</button>
+        <button class="btn-action-custom btn-remove" style="width:100%;" onclick="clearStorageData()">🗑️ Arama Önbelleğini Sıfırla</button>
       </div>
     </div>
   </div>
@@ -545,12 +545,11 @@
     const devPassword = "383838";
     let isDevAuthenticated = false;
 
-    const samplePool = [
-      { id: "ataturk", name: "Mustafa Kemal Atatürk", profession: "Türkiye Cumhuriyeti Kurucusu", isAlive: false, isTr: true, birth: "1881-01-04T00:00:00", death: "1938-11-10T09:05:00", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Ataturk_1930s.jpg/440px-Ataturk_1930s.jpg", bio: "Türkiye Cumhuriyeti'nin kurucusu." },
-      { id: "einstein", name: "Albert Einstein", profession: "Teorik Fizikçi", isAlive: false, isTr: false, birth: "1879-03-14T00:00:00", death: "1955-04-18T00:00:00", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Albert_Einstein_Head.jpg/440px-Albert_Einstein_Head.jpg", bio: "Görelilik kuramını geliştiren dahi fizikçi." },
-      { id: "mehmet_mert_savasci", name: "Mehmet Mert Savaşcı", profession: "Yazılım Geliştirici & Sistem Mimarisi", isAlive: false, isTr: true, isSpecial: true, birth: null, death: "2012-07-17T00:00:00", image: null, fakeSearch: true, bio: "Yazılım projeleri geliştiren, sistem mimarisi ve simülasyonlara meraklı yazılım geliştirici." },
-      { id: "musa_temir", name: "Musa Temir", profession: "Tanınmış Kişi", isAlive: true, isTr: true, isSpecial: true, birth: "2012-07-17T00:00:00", death: null, image: null, fakeSearch: true, bio: "26 Ağustos 2025'ten beridir Mehmet Mert Savaşcı'nın (site kurucusu) arkadaşı." }
-    ];
+    // Özel veritabanı simülasyonu
+    const specialData = {
+      "mehmet_mert_savasci": { id: "mehmet_mert_savasci", name: "Mehmet Mert Savaşcı", profession: "Yazılım Geliştirici & Sistem Mimarisi", isAlive: true, isTr: true, isSpecial: true, birth: "2013-01-27T00:00:00", death: null, image: null, fakeSearch: true, bio: "Yazılım projeleri geliştiren, sistem mimarisi ve simülasyonlara meraklı yazılım geliştirici." },
+      "musa_temir": { id: "musa_temir", name: "Musa Temir", profession: "Tanınmış Kişi", isAlive: true, isTr: true, isSpecial: true, birth: "2012-07-17T00:00:00", death: null, image: null, fakeSearch: true, bio: "26 Ağustos 2025'ten beridir Mehmet Mert Savaşcı'nın (site kurucusu) arkadaşı." }
+    };
 
     let allCelebrities = [];
     let userList = JSON.parse(localStorage.getItem("myCelebList")) || [];
@@ -561,14 +560,8 @@
     let timeFormat = localStorage.getItem("timeFormat") || "days";
 
     let savedCustoms = JSON.parse(localStorage.getItem("customCelebs")) || [];
-    
-    // Merge sample pool and customs safely
-    samplePool.forEach(s => {
-      if (!savedCustoms.some(c => c.id === s.id)) {
-        savedCustoms.push(s);
-      }
-    });
 
+    // Özel kayıtlı kişileri yükle
     savedCustoms.forEach(c => {
       if (!allCelebrities.some(item => item.id === c.id)) {
         allCelebrities.unshift(c);
@@ -628,7 +621,26 @@
       const statusBar = document.getElementById("statusBar");
       const normalizedQuery = normalizeStr(query);
 
-      // Check if custom celeb or sample pool has fakeSearch enabled
+      // Özel simülasyon kontrolü
+      if (normalizedQuery === normalizeStr("Mehmet Mert Savaşcı") || normalizedQuery === normalizeStr("Musa Temir")) {
+        const targetKey = normalizedQuery === normalizeStr("Mehmet Mert Savaşcı") ? "mehmet_mert_savasci" : "musa_temir";
+        const specItem = specialData[targetKey];
+
+        statusBar.innerText = `🔍 "${specItem.name}" Vikipedi'de aranıyor...`;
+        setTimeout(() => {
+          statusBar.innerText = `🔄 "${specItem.name}" doğrulanıyor (İnsan mı?)...`;
+          setTimeout(() => {
+            if (!allCelebrities.some(c => c.id === specItem.id)) {
+              allCelebrities.unshift(specItem);
+            }
+            renderGrid();
+            statusBar.innerText = `✅ "${specItem.name}" başarıyla doğrulandı ve eklendi!`;
+          }, 800);
+        }, 600);
+        return;
+      }
+
+      // Özel eklenmiş kişilerde arama
       const matchedLocal = allCelebrities.find(c => normalizeStr(c.name) === normalizedQuery);
 
       if (matchedLocal && matchedLocal.fakeSearch) {
@@ -904,8 +916,8 @@
       if (!name) { alert("Lütfen ad giriniz."); return; }
 
       if (editId) {
-        // Edit existing
-        const celeb = allCelebrities.find(c => c.id === editId);
+        // Mevcut kişiyi güncelle
+        let celeb = allCelebrities.find(c => c.id === editId);
         if (celeb) {
           celeb.name = name;
           celeb.profession = title || "Tanınmış Kişi";
@@ -915,10 +927,18 @@
           celeb.fakeSearch = fakeSearch;
           celeb.isAlive = !death;
         }
+
+        let savedIdx = savedCustoms.findIndex(c => c.id === editId);
+        if (savedIdx > -1) {
+          savedCustoms[savedIdx] = celeb;
+        } else {
+          savedCustoms.unshift(celeb);
+        }
+
         alert("Kişi başarıyla güncellendi!");
         cancelEditMode();
       } else {
-        // Create new
+        // Yeni kişi oluştur
         const newCeleb = {
           id: "custom_" + Date.now(),
           name,
@@ -937,7 +957,6 @@
         savedCustoms.unshift(newCeleb);
         alert("Kişi başarıyla eklendi!");
         
-        // Reset form
         document.getElementById("devName").value = "";
         document.getElementById("devTitle").value = "";
         document.getElementById("devBirth").value = "";
@@ -981,7 +1000,6 @@
       document.getElementById("devSaveBtn").innerText = "Değişiklikleri Kaydet";
       document.getElementById("devCancelEditBtn").style.display = "block";
       
-      // Scroll modal to top
       document.querySelector("#devModalOverlay .modal").scrollTop = 0;
     }
 
@@ -1018,7 +1036,6 @@
       const container = document.getElementById("customCelebList");
       container.innerHTML = "";
       
-      // Filter list to show customs or active pool items created/edited
       savedCustoms.forEach(c => {
         const item = document.createElement("div");
         item.style.cssText = "display:flex; justify-content:space-between; align-items:center; background:#0d1117; padding:0.6rem; margin-bottom:0.5rem; border-radius:6px; border:1px solid var(--border-color);";
@@ -1045,12 +1062,11 @@
     }
 
     function getRandomCeleb() {
-      let pool = allCelebrities.length > 0 ? allCelebrities : samplePool;
-      const rand = pool[Math.floor(Math.random() * pool.length)];
-      if (!allCelebrities.some(c => c.id === rand.id)) {
-        allCelebrities.unshift(rand);
-        renderGrid();
+      if (allCelebrities.length === 0) {
+        alert("Henüz arama yapmadınız veya özel bir kişi eklemediniz.");
+        return;
       }
+      const rand = allCelebrities[Math.floor(Math.random() * allCelebrities.length)];
       openModal(rand);
     }
 
@@ -1090,8 +1106,9 @@
     }
 
     function clearStorageData() {
-      if (confirm("Eklediğiniz tüm özel ünlü verileri ve favoriler sıfırlansın mı?")) {
-        localStorage.clear();
+      if (confirm("Görünüm ve arama önbelleği temizlensin mi? (Özel eklediğiniz kişiler silinmez)")) {
+        localStorage.removeItem("myCelebList");
+        localStorage.removeItem("myCelebFavs");
         location.reload();
       }
     }
