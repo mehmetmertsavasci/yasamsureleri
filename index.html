@@ -345,6 +345,13 @@
       margin-top: 1rem;
     }
     .btn-export:hover { background-color: rgba(255, 255, 255, 0.15); }
+
+    /* Dev Panel Styles */
+    .form-group { margin-bottom: 1rem; text-align: left; }
+    .form-group label { display: block; font-size: 0.85rem; color: var(--text-sub); margin-bottom: 0.3rem; }
+    .form-input { width: 100%; background: #0d1117; border: 1px solid var(--border-color); color: #fff; padding: 0.6rem; border-radius: 8px; outline: none; }
+    .btn-submit { width: 100%; background: #22c55e; color: #fff; border: none; padding: 0.8rem; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 1rem; }
+    .toggle-death-btn { background: var(--accent-special); color: #fff; border: none; padding: 0.2rem 0.6rem; border-radius: 4px; font-size: 0.8rem; cursor: pointer; margin-left: 5px; }
   </style>
 </head>
 <body class="theme-dark">
@@ -364,6 +371,7 @@
     <div class="drawer-menu-item" onclick="openSettingsModal(); toggleDrawer();">⚙️ Ayarlar</div>
     <div class="drawer-menu-item" onclick="showFavoritesView(); toggleDrawer();">❤️ Favorilerim</div>
     <div class="drawer-menu-item" onclick="showCompactListView(); toggleDrawer();">📜 Listem (Sıkıştırılmış)</div>
+    <div class="drawer-menu-item" onclick="openDevModal(); toggleDrawer();">🔑 Geliştirici Paneli</div>
     <div class="drawer-menu-item" onclick="showMainView(); toggleDrawer();">🏠 Tüm Ünlüler</div>
   </div>
 
@@ -471,12 +479,77 @@
     </div>
   </div>
 
+  <!-- DEV PANEL MODAL -->
+  <div class="modal-overlay" id="devModalOverlay">
+    <div class="modal">
+      <button class="close-btn" onclick="closeDevModal()">&times;</button>
+      
+      <!-- AUTH STEP -->
+      <div id="devAuthStep">
+        <h2 style="color:#fff; margin-bottom: 1rem;">🔑 Geliştirici Girişi</h2>
+        <div class="form-group">
+          <label>6 Haneli Şifre Giriniz:</label>
+          <input type="password" id="devPasswordInput" class="form-input" maxlength="6" placeholder="******">
+        </div>
+        <button class="btn-submit" onclick="checkDevAuth()">Giriş Yap</button>
+      </div>
+
+      <!-- PANEL CONTENT -->
+      <div id="devPanelContent" style="display:none;">
+        <h2 style="color:#fff; margin-bottom: 1rem;" id="devFormTitle">⚙️ Özel Ünlü Ekle / Düzenle</h2>
+        <input type="hidden" id="editingCustomId" value="">
+        
+        <div class="form-group">
+          <label>Ad Soyad:</label>
+          <input type="text" id="devName" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Unvan / Meslek:</label>
+          <input type="text" id="devTitle" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>Doğum Tarihi:</label>
+          <input type="date" id="devBirth" class="form-input">
+        </div>
+        
+        <div class="form-group">
+          <button type="button" id="deathToggleBtn" class="toggle-death-btn" onclick="toggleDeathFieldState()">+ Ölüm Tarihi Ekle</button>
+        </div>
+
+        <div class="form-group" id="deathGroup" style="display:none; margin-top:0.5rem;">
+          <label>Ölüm Tarihi:</label>
+          <input type="date" id="devDeath" class="form-input">
+        </div>
+
+        <div class="form-group">
+          <label>Biyografi:</label>
+          <textarea id="devBio" class="form-input" rows="3"></textarea>
+        </div>
+
+        <div class="form-group" style="display:flex; align-items:center; gap:10px;">
+          <input type="checkbox" id="devFakeSearch" style="width:18px; height:18px;">
+          <label for="devFakeSearch" style="margin:0;">Sahtelik Algısı (Aramada Vikipedi Animasyonu Çalışsın)</label>
+        </div>
+
+        <button class="btn-submit" id="devSaveBtn" onclick="saveCustomCeleb()">Kişiyi Sisteme Kaydet</button>
+        <button class="btn-action-custom btn-remove" id="devCancelEditBtn" style="width:100%; margin-top:0.5rem; display:none;" onclick="cancelEditMode()">Düzenlemeden Vazgeç</button>
+
+        <hr style="border-color:var(--border-color); margin: 1.5rem 0;">
+        <h3 style="color:#fff; margin-bottom: 0.8rem;">📋 Eklediğim Özel Kişiler</h3>
+        <div id="customCelebList"></div>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const devPassword = "383838";
+    let isDevAuthenticated = false;
+
     const samplePool = [
       { id: "ataturk", name: "Mustafa Kemal Atatürk", profession: "Türkiye Cumhuriyeti Kurucusu", isAlive: false, isTr: true, birth: "1881-01-04T00:00:00", death: "1938-11-10T09:05:00", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Ataturk_1930s.jpg/440px-Ataturk_1930s.jpg", bio: "Türkiye Cumhuriyeti'nin kurucusu." },
       { id: "einstein", name: "Albert Einstein", profession: "Teorik Fizikçi", isAlive: false, isTr: false, birth: "1879-03-14T00:00:00", death: "1955-04-18T00:00:00", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Albert_Einstein_Head.jpg/440px-Albert_Einstein_Head.jpg", bio: "Görelilik kuramını geliştiren dahi fizikçi." },
-      { id: "mehmet_mert_savasci", name: "Mehmet Mert Savaşcı", profession: "Yazılım Geliştirici & Sistem Mimarisi", isAlive: false, isTr: true, isSpecial: true, birth: null, death: "2012-07-17T00:00:00", image: null, bio: "Yazılım projeleri geliştiren, sistem mimarisi ve simülasyonlara meraklı yazılım geliştirici." },
-      { id: "musa_temir", name: "Musa Temir", profession: "Tanınmış Kişi", isAlive: true, isTr: true, isSpecial: true, birth: "2012-07-17T00:00:00", death: null, image: null, bio: "26 Ağustos 2025'ten beridir Mehmet Mert Savaşcı'nın (site kurucusu) arkadaşı." }
+      { id: "mehmet_mert_savasci", name: "Mehmet Mert Savaşcı", profession: "Yazılım Geliştirici & Sistem Mimarisi", isAlive: false, isTr: true, isSpecial: true, birth: null, death: "2012-07-17T00:00:00", image: null, fakeSearch: true, bio: "Yazılım projeleri geliştiren, sistem mimarisi ve simülasyonlara meraklı yazılım geliştirici." },
+      { id: "musa_temir", name: "Musa Temir", profession: "Tanınmış Kişi", isAlive: true, isTr: true, isSpecial: true, birth: "2012-07-17T00:00:00", death: null, image: null, fakeSearch: true, bio: "26 Ağustos 2025'ten beridir Mehmet Mert Savaşcı'nın (site kurucusu) arkadaşı." }
     ];
 
     let allCelebrities = [];
@@ -487,7 +560,15 @@
     let currentViewMode = "main";
     let timeFormat = localStorage.getItem("timeFormat") || "days";
 
-    const savedCustoms = JSON.parse(localStorage.getItem("customCelebs")) || [];
+    let savedCustoms = JSON.parse(localStorage.getItem("customCelebs")) || [];
+    
+    // Merge sample pool and customs safely
+    samplePool.forEach(s => {
+      if (!savedCustoms.some(c => c.id === s.id)) {
+        savedCustoms.push(s);
+      }
+    });
+
     savedCustoms.forEach(c => {
       if (!allCelebrities.some(item => item.id === c.id)) {
         allCelebrities.unshift(c);
@@ -545,60 +626,18 @@
 
     async function searchWikipedia(query) {
       const statusBar = document.getElementById("statusBar");
+      const normalizedQuery = normalizeStr(query);
 
-      // Mehmet Mert Savaşcı Special Simulation
-      if (normalizeStr(query) === normalizeStr("Mehmet Mert Savaşcı")) {
-        statusBar.innerText = `🔍 "Mehmet Mert Savaşcı" Vikipedi'de aranıyor...`;
-        setTimeout(() => {
-          statusBar.innerText = `🔄 "Mehmet Mert Savaşcı" doğrulanıyor (İnsan mı?)...`;
-          setTimeout(() => {
-            const exists = allCelebrities.some(c => c.id === "mehmet_mert_savasci");
-            if (!exists) {
-              const mertCeleb = {
-                id: "mehmet_mert_savasci",
-                name: "Mehmet Mert Savaşcı",
-                profession: "Yazılım Geliştirici & Sistem Mimarisi",
-                isAlive: true,
-                isTr: true,
-                isSpecial: true,
-                birth: "2013-01-27T15:40:00",
-                death: null,
-                image: null,
-                bio: "Yazılım projeleri geliştiren, sistem mimarisi ve simülasyonlara meraklı yazılım geliştirici."
-              };
-              allCelebrities.unshift(mertCeleb);
-              renderGrid();
-            }
-            statusBar.innerText = `✅ "Mehmet Mert Savaşcı" başarıyla doğrulandı ve eklendi!`;
-          }, 800);
-        }, 600);
-        return;
-      }
+      // Check if custom celeb or sample pool has fakeSearch enabled
+      const matchedLocal = allCelebrities.find(c => normalizeStr(c.name) === normalizedQuery);
 
-      // Musa Temir Special Simulation
-      if (normalizeStr(query) === normalizeStr("Musa Temir")) {
-        statusBar.innerText = `🔍 "Musa Temir" Vikipedi'de aranıyor...`;
+      if (matchedLocal && matchedLocal.fakeSearch) {
+        statusBar.innerText = `🔍 "${matchedLocal.name}" Vikipedi'de aranıyor...`;
         setTimeout(() => {
-          statusBar.innerText = `🔄 "Musa Temir" doğrulanıyor (İnsan mı?)...`;
+          statusBar.innerText = `🔄 "${matchedLocal.name}" doğrulanıyor (İnsan mı?)...`;
           setTimeout(() => {
-            const exists = allCelebrities.some(c => c.id === "musa_temir");
-            if (!exists) {
-              const musaCeleb = {
-                id: "musa_temir",
-                name: "Musa Temir",
-                profession: "Tanınmamış Kişi",
-                isAlive: true,
-                isTr: true,
-                isSpecial: true,
-                birth: "2012-07-17T00:00:00",
-                death: null,
-                image: null,
-                bio: "26 Ağustos 2025'ten beridir Mehmet Mert Savaşcı'nın (site kurucusu) arkadaşı."
-              };
-              allCelebrities.unshift(musaCeleb);
-              renderGrid();
-            }
-            statusBar.innerText = `✅ "Musa Temir" başarıyla doğrulandı ve eklendi!`;
+            statusBar.innerText = `✅ "${matchedLocal.name}" başarıyla doğrulandı!`;
+            renderGrid();
           }, 800);
         }, 600);
         return;
@@ -674,8 +713,9 @@
       }
 
       targetList.forEach(celeb => {
-        if (statusVal === "alive" && !celeb.isAlive) return;
-        if (statusVal === "deceased" && celeb.isAlive) return;
+        const isDeceased = celeb.death ? true : !celeb.isAlive;
+        if (statusVal === "alive" && isDeceased) return;
+        if (statusVal === "deceased" && !isDeceased) return;
         if (originVal === "tr" && !celeb.isTr) return;
         if (originVal === "foreign" && celeb.isTr) return;
 
@@ -694,14 +734,14 @@
         }
 
         const card = document.createElement("div");
-        card.className = `card ${celeb.isSpecial ? 'special' : (celeb.isAlive ? 'alive' : 'deceased')}`;
+        card.className = `card ${celeb.isSpecial ? 'special' : (isDeceased ? 'deceased' : 'alive')}`;
         card.onclick = () => openModal(celeb);
 
         let timeHtml = "";
         let birthStr = celeb.birth ? new Date(celeb.birth).toLocaleDateString("tr-TR", { year: 'numeric', month: 'long', day: 'numeric' }) : "Bilinmiyor";
         let deathStr = celeb.death ? new Date(celeb.death).toLocaleDateString("tr-TR", { year: 'numeric', month: 'long', day: 'numeric' }) : null;
 
-        if (celeb.isAlive) {
+        if (!isDeceased) {
           timeHtml = celeb.birth ? `<div class="time-main">${getDifference(new Date(celeb.birth), now).formatted}</div>` : `<div class="time-main">Hayatta</div>`;
         } else {
           timeHtml = (celeb.birth && celeb.death) ? `<div class="time-main">${getDifference(new Date(celeb.birth), new Date(celeb.death)).formatted} Yaşadı</div>` : `<div class="time-main">Vefat Etti</div>`;
@@ -712,8 +752,8 @@
           : celeb.name.charAt(0).toUpperCase();
 
         card.innerHTML = `
-          <span class="status-tag ${celeb.isSpecial ? 'special' : (celeb.isAlive ? 'alive' : 'deceased')}">
-            ${celeb.isSpecial ? '⭐ Özel Kart' : (celeb.isAlive ? 'Yaşıyor' : 'Vefat Etti')}
+          <span class="status-tag ${celeb.isSpecial ? 'special' : (isDeceased ? 'deceased' : 'alive')}">
+            ${celeb.isSpecial ? '⭐ Özel Kart' : (isDeceased ? 'Vefat Etti' : 'Yaşıyor')}
           </span>
           <div class="avatar-container">${avatarContent}</div>
           <div class="name">${celeb.name}</div>
@@ -741,8 +781,9 @@
       document.getElementById("modalName").innerText = celeb.name;
       document.getElementById("modalProfession").innerText = celeb.profession;
 
+      const isDeceased = celeb.death ? true : !celeb.isAlive;
       const hugeCounter = document.getElementById("modalHugeCounter");
-      if (celeb.isAlive && celeb.birth) {
+      if (!isDeceased && celeb.birth) {
         hugeCounter.innerText = getDifference(new Date(celeb.birth), new Date()).formatted;
         hugeCounter.style.color = "var(--accent-alive)";
       } else if (celeb.birth && celeb.death) {
@@ -822,6 +863,175 @@
 
     function openSettingsModal() { document.getElementById("settingsModalOverlay").classList.add("active"); }
     function closeSettingsModal() { document.getElementById("settingsModalOverlay").classList.remove("active"); }
+
+    function openDevModal() { document.getElementById("devModalOverlay").classList.add("active"); }
+    function closeDevModal() { document.getElementById("devModalOverlay").classList.remove("active"); }
+
+    function checkDevAuth() {
+      const pwd = document.getElementById("devPasswordInput").value;
+      if (pwd === devPassword) {
+        isDevAuthenticated = true;
+        document.getElementById("devAuthStep").style.display = "none";
+        document.getElementById("devPanelContent").style.display = "block";
+        renderDevCustomList();
+      } else {
+        alert("Hatalı Şifre!");
+      }
+    }
+
+    function toggleDeathFieldState() {
+      const deathGrp = document.getElementById("deathGroup");
+      const toggleBtn = document.getElementById("deathToggleBtn");
+      if (deathGrp.style.display === "none") {
+        deathGrp.style.display = "block";
+        toggleBtn.innerText = "- Ölüm Tarihini Kaldır";
+      } else {
+        deathGrp.style.display = "none";
+        document.getElementById("devDeath").value = "";
+        toggleBtn.innerText = "+ Ölüm Tarihi Ekle";
+      }
+    }
+
+    function saveCustomCeleb() {
+      const editId = document.getElementById("editingCustomId").value;
+      const name = document.getElementById("devName").value.trim();
+      const title = document.getElementById("devTitle").value.trim();
+      const birth = document.getElementById("devBirth").value;
+      const death = document.getElementById("devDeath").value;
+      const bio = document.getElementById("devBio").value.trim();
+      const fakeSearch = document.getElementById("devFakeSearch").checked;
+
+      if (!name) { alert("Lütfen ad giriniz."); return; }
+
+      if (editId) {
+        // Edit existing
+        const celeb = allCelebrities.find(c => c.id === editId);
+        if (celeb) {
+          celeb.name = name;
+          celeb.profession = title || "Tanınmış Kişi";
+          celeb.birth = birth || null;
+          celeb.death = death || null;
+          celeb.bio = bio || "Özel düzenlenmiş biyografi.";
+          celeb.fakeSearch = fakeSearch;
+          celeb.isAlive = !death;
+        }
+        alert("Kişi başarıyla güncellendi!");
+        cancelEditMode();
+      } else {
+        // Create new
+        const newCeleb = {
+          id: "custom_" + Date.now(),
+          name,
+          profession: title || "Tanınmış Kişi",
+          isAlive: !death,
+          isTr: true,
+          isSpecial: true,
+          birth: birth || null,
+          death: death || null,
+          image: null,
+          fakeSearch,
+          bio: bio || "Özel eklenen biyografi."
+        };
+
+        allCelebrities.unshift(newCeleb);
+        savedCustoms.unshift(newCeleb);
+        alert("Kişi başarıyla eklendi!");
+        
+        // Reset form
+        document.getElementById("devName").value = "";
+        document.getElementById("devTitle").value = "";
+        document.getElementById("devBirth").value = "";
+        document.getElementById("devDeath").value = "";
+        document.getElementById("devBio").value = "";
+        document.getElementById("devFakeSearch").checked = false;
+        if(document.getElementById("deathGroup").style.display === "block") {
+          toggleDeathFieldState();
+        }
+      }
+
+      localStorage.setItem("customCelebs", JSON.stringify(savedCustoms));
+      renderGrid();
+      renderDevCustomList();
+    }
+
+    function editCustomCeleb(id) {
+      const celeb = allCelebrities.find(c => c.id === id);
+      if (!celeb) return;
+
+      document.getElementById("editingCustomId").value = celeb.id;
+      document.getElementById("devName").value = celeb.name || "";
+      document.getElementById("devTitle").value = celeb.profession || "";
+      document.getElementById("devBirth").value = celeb.birth ? celeb.birth.split("T")[0] : "";
+      document.getElementById("devBio").value = celeb.bio || "";
+      document.getElementById("devFakeSearch").checked = !!celeb.fakeSearch;
+
+      const deathGrp = document.getElementById("deathGroup");
+      const toggleBtn = document.getElementById("deathToggleBtn");
+      if (celeb.death) {
+        document.getElementById("devDeath").value = celeb.death.split("T")[0];
+        deathGrp.style.display = "block";
+        toggleBtn.innerText = "- Ölüm Tarihini Kaldır";
+      } else {
+        document.getElementById("devDeath").value = "";
+        deathGrp.style.display = "none";
+        toggleBtn.innerText = "+ Ölüm Tarihi Ekle";
+      }
+
+      document.getElementById("devFormTitle").innerText = "✏️ Kişiyi Düzenle";
+      document.getElementById("devSaveBtn").innerText = "Değişiklikleri Kaydet";
+      document.getElementById("devCancelEditBtn").style.display = "block";
+      
+      // Scroll modal to top
+      document.querySelector("#devModalOverlay .modal").scrollTop = 0;
+    }
+
+    function cancelEditMode() {
+      document.getElementById("editingCustomId").value = "";
+      document.getElementById("devName").value = "";
+      document.getElementById("devTitle").value = "";
+      document.getElementById("devBirth").value = "";
+      document.getElementById("devDeath").value = "";
+      document.getElementById("devBio").value = "";
+      document.getElementById("devFakeSearch").checked = false;
+      
+      const deathGrp = document.getElementById("deathGroup");
+      const toggleBtn = document.getElementById("deathToggleBtn");
+      deathGrp.style.display = "none";
+      toggleBtn.innerText = "+ Ölüm Tarihi Ekle";
+
+      document.getElementById("devFormTitle").innerText = "⚙️ Özel Ünlü Ekle / Düzenle";
+      document.getElementById("devSaveBtn").innerText = "Kişiyi Sisteme Kaydet";
+      document.getElementById("devCancelEditBtn").style.display = "none";
+    }
+
+    function deleteCustomCeleb(id) {
+      if (confirm("Bu kişiyi silmek istediğinize emin misiniz?")) {
+        allCelebrities = allCelebrities.filter(c => c.id !== id);
+        savedCustoms = savedCustoms.filter(c => c.id !== id);
+        localStorage.setItem("customCelebs", JSON.stringify(savedCustoms));
+        renderGrid();
+        renderDevCustomList();
+      }
+    }
+
+    function renderDevCustomList() {
+      const container = document.getElementById("customCelebList");
+      container.innerHTML = "";
+      
+      // Filter list to show customs or active pool items created/edited
+      savedCustoms.forEach(c => {
+        const item = document.createElement("div");
+        item.style.cssText = "display:flex; justify-content:space-between; align-items:center; background:#0d1117; padding:0.6rem; margin-bottom:0.5rem; border-radius:6px; border:1px solid var(--border-color);";
+        item.innerHTML = `
+          <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-right:10px;"><strong style="color:#fff;">${c.name}</strong> <small style="color:var(--text-sub);">(${c.profession})</small></div>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button style="background:#3b82f6; color:#fff; border:none; padding:0.3rem 0.6rem; border-radius:4px; cursor:pointer; font-weight:600;" onclick="editCustomCeleb('${c.id}')">Düzenle</button>
+            <button style="background:#ef4444; color:#fff; border:none; padding:0.3rem 0.6rem; border-radius:4px; cursor:pointer; font-weight:600;" onclick="deleteCustomCeleb('${c.id}')">Sil</button>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
 
     function changeTheme(themeName) {
       document.body.className = themeName;
